@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;family=VT323&amp;display=swap" rel="stylesheet">
+  <style>
+  @keyframes heartbeat { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+  @keyframes flicker { 0%,100%{opacity:1} 50%{opacity:.85} }
+  @keyframes scanline { 0%{top:-100%} 100%{top:100%} }
+  @keyframes countUp { 0%{content:''} }
+  @keyframes pixelFadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes glowPulse { 0%,100%{text-shadow:0 0 10px var(--glow),0 0 20px var(--glow)} 50%{text-shadow:0 0 20px var(--glow),0 0 40px var(--glow),0 0 60px var(--glow)} }
+
+  .scanlines::after {
+    content:''; position:absolute; top:0; left:0; right:0; bottom:0;
+    background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.08) 2px,rgba(0,0,0,0.08) 4px);
+    pointer-events:none; z-index:1;
+  }
+  .crt-curve { box-shadow:inset 0 0 80px rgba(0,0,0,0.3), 0 0 30px rgba(0,0,0,0.2); border-radius:12px; }
+  .pixel-border { box-shadow: 0 0 0 3px var(--border-color), 0 0 0 6px var(--bg-color); }
+  .heart-beat { animation: heartbeat 1s ease-in-out infinite; }
+  .glow-text { --glow: #ff4081; animation: glowPulse 2s ease-in-out infinite; }
+  .retro-input {
+    font-family:'VT323',monospace; background:rgba(0,0,0,0.5); border:2px solid;
+    color:inherit; padding:10px 14px; font-size:20px; outline:none; width:100%;
+    letter-spacing:1px;
+  }
+  .retro-input::placeholder { opacity:0.4; }
+  .retro-input:focus { box-shadow:0 0 12px rgba(255,64,129,0.4); }
+  .pixel-btn {
+    font-family:'Press Start 2P',monospace; font-size:11px; padding:14px 24px;
+    border:none; cursor:pointer; letter-spacing:1px; transition:all .15s;
+    position:relative; text-transform:uppercase;
+  }
+  .pixel-btn:hover { transform:translateY(-2px); filter:brightness(1.2); }
+  .pixel-btn:active { transform:translateY(1px); }
+  .result-bar-bg { background:rgba(0,0,0,0.4); border-radius:4px; overflow:hidden; height:24px; }
+  .result-bar-fill { height:100%; border-radius:4px; transition:width 1.5s ease-out; }
+  .fade-in { animation: pixelFadeIn 0.5s ease-out forwards; }
+</style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto flex items-center justify-center p-4 scanlines crt-curve" style="position:relative; background:#ffffff;">
+   <div class="w-full max-w-md relative z-10" style="font-family:'VT323',monospace;"><!-- Floating hearts background -->
+    <div id="floating-anger" class="absolute inset-0 pointer-events-none overflow-hidden" style="z-index:0;"></div>
+    <div class="relative" style="z-index:2;"><!-- Title -->
+     <div class="text-center mb-6">
+      <div class="text-4xl mb-2 heart-beat">
+       😤
+      </div>
+      <h1 id="title-el" style="font-family:'Press Start 2P',monospace; font-size:28px; color:#ff38cd; line-height:1.6">How RUDE you are?!</h1>
+      <p id="subtitle-el" style="font-size:24px; color:#ff38cd; opacity:0.95; font-weight:bold">Find out here! (angry tones)</p>
+     </div><!-- Input card -->
+     <div class="p-6 rounded-lg" style="background:rgba(40,10,70,0.85); border:2px solid #9e027a;"><label class="block mb-1" style="font-size:16px; color:#fec7f1;"> <i data-lucide="heart" style="width:14px;height:14px;display:inline-block;vertical-align:middle;color:#ff4081;"></i> Your Name </label> <input id="name1" type="text" class="retro-input mb-5 rounded" placeholder="Enter your name..." style="border-color:#ff408166; color:#9e027a;" maxlength="30"> <button id="calc-btn" class="pixel-btn w-full rounded" style="background:#fb8cdf; color:#fff;"> Calculate Rudeness!😤 </button>
+      <p id="error-msg" class="text-center mt-3" style="color:#ff8a80; font-size:16px; display:none;"></p>
+     </div><!-- Result area -->
+     <div id="result-area" class="mt-4 p-5 rounded-lg text-center" style="background:rgba(40,10,70,0.85); border:2px solid #ff408155; display:none;">
+      <div id="result-emoji" class="text-5xl mb-2 heart-beat"></div>
+      <div id="result-percent" class="glow-text mb-1" style="font-family:'Press Start 2P',monospace; font-size:28px; color:#ff4081;"></div>
+      <div class="result-bar-bg my-3">
+       <div id="result-bar" class="result-bar-fill" style="width:0%; background:linear-gradient(90deg,#ff4081,#f50057);"></div>
+      </div>
+      <p id="result-msg" style="font-size:22px; color:#e0b0ff; line-height:1.4;"></p><button id="retry-btn" class="pixel-btn mt-4 rounded" style="background:#7c4dff; color:#fff; font-size:9px;"> Try Again 🔄 </button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+const defaultConfig = {
+  main_title: 'How RUDE you are?!',
+  subtitle_text: 'Find out here! (angry tones)',
+  button_text: 'Calculate Rudeness 😠',
+  background_color: '#ffb3d9',
+  accent_color: '#ff4081',
+  text_color: '#e0b0ff',
+  surface_color: 'rgba(40,10,70,0.85)',
+  secondary_action_color: '#7c4dff',
+  font_family: 'Press Start 2P',
+  font_size: 16
+};
+
+function applyConfig(config) {
+  const c = { ...defaultConfig, ...config };
+  document.getElementById('title-el').textContent = c.main_title;
+  document.getElementById('subtitle-el').textContent = c.subtitle_text;
+  document.getElementById('calc-btn').textContent = c.button_text;
+  document.getElementById('app').style.background = c.background_color;
+
+  document.getElementById('title-el').style.color = c.accent_color;
+  document.getElementById('title-el').style.fontFamily = `${c.font_family}, 'Press Start 2P', monospace`;
+  document.getElementById('title-el').style.fontSize = `${c.font_size}px`;
+  document.getElementById('subtitle-el').style.color = c.accent_color;
+  document.getElementById('subtitle-el').style.fontSize = `${c.font_size * 1.25}px`;
+  document.getElementById('calc-btn').style.background = c.accent_color;
+  document.getElementById('retry-btn').style.background = c.secondary_action_color;
+  document.getElementById('result-percent').style.color = c.accent_color;
+  document.getElementById('result-msg').style.color = c.text_color;
+
+  document.querySelectorAll('.retro-input').forEach(el => {
+    el.style.borderColor = c.accent_color + '66';
+  });
+}
+
+window.elementSdk.init({
+  defaultConfig,
+  onConfigChange: async (config) => applyConfig(config),
+  mapToCapabilities: (config) => ({
+    recolorables: [
+      { get: () => config.background_color || defaultConfig.background_color, set: v => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+      { get: () => config.surface_color || defaultConfig.surface_color, set: v => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+      { get: () => config.text_color || defaultConfig.text_color, set: v => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+      { get: () => config.accent_color || defaultConfig.accent_color, set: v => { config.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); } },
+      { get: () => config.secondary_action_color || defaultConfig.secondary_action_color, set: v => { config.secondary_action_color = v; window.elementSdk.setConfig({ secondary_action_color: v }); } }
+    ],
+    borderables: [],
+    fontEditable: {
+      get: () => config.font_family || defaultConfig.font_family,
+      set: v => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+    },
+    fontSizeable: {
+      get: () => config.font_size || defaultConfig.font_size,
+      set: v => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+    }
+  }),
+  mapToEditPanelValues: (config) => new Map([
+    ['main_title', config.main_title || defaultConfig.main_title],
+    ['subtitle_text', config.subtitle_text || defaultConfig.subtitle_text],
+    ['button_text', config.button_text || defaultConfig.button_text]
+  ])
+});
+
+// Love calculation logic
+function calcLove(a, b) {
+  const combined = (a.toLowerCase().trim() + b.toLowerCase().trim()).replace(/\s/g, '');
+  let hash = 0;
+  for (let i = 0; i < combined.length; i++) {
+    hash = ((hash << 5) - hash + combined.charCodeAt(i)) | 0;
+  }
+  // Make it deterministic but feel random-ish, always 1-100
+  return Math.abs(hash % 100) + 1;
+}
+
+function getMessage(pct) {
+  if (pct >= 90) return { emoji: '😡🤬💢', msg: 'ABSOLUTELY FURIOUS!! You\'re MEGA rude!' };
+  if (pct >= 75) return { emoji: '😠😤💢', msg: 'You\'re pretty darn rude! Watch yourself!' };
+  if (pct >= 60) return { emoji: '😒🙄', msg: 'Yeah, you\'ve got some attitude issues...' };
+  if (pct >= 40) return { emoji: '😐😑', msg: 'Ehh, you can be a little sassy sometimes.' };
+  if (pct >= 20) return { emoji: '🙂😊', msg: 'You\'re mostly nice! Just a tiny bit salty.' };
+  return { emoji: '😇✨', msg: 'You\'re an absolute ANGEL! Too nice!' };
+}
+
+// Animated counter
+function animateCount(el, target, duration = 1200) {
+  let start = 0;
+  const step = (ts) => {
+    if (!start) start = ts;
+    const progress = Math.min((ts - start) / duration, 1);
+    const val = Math.floor(progress * target);
+    el.textContent = val + '%';
+    if (progress < 1) requestAnimationFrame(step);
+    else el.textContent = target + '%';
+  };
+  requestAnimationFrame(step);
+}
+
+// Spawn floating angry emojis
+function spawnHearts() {
+  const container = document.getElementById('floating-anger');
+  container.innerHTML = '';
+  for (let i = 0; i < 12; i++) {
+    const h = document.createElement('div');
+    h.textContent = ['😤','😠','🤬','💢','😡'][Math.floor(Math.random()*5)];
+    h.style.cssText = `position:absolute;font-size:${12+Math.random()*18}px;left:${Math.random()*100}%;top:${Math.random()*100}%;opacity:${0.15+Math.random()*0.25};animation:heartbeat ${1.5+Math.random()*2}s ease-in-out infinite;animation-delay:${Math.random()*2}s;`;
+    container.appendChild(h);
+  }
+}
+
+const calcBtn = document.getElementById('calc-btn');
+const retryBtn = document.getElementById('retry-btn');
+const resultArea = document.getElementById('result-area');
+const errorMsg = document.getElementById('error-msg');
+
+calcBtn.addEventListener('click', () => {
+  const n1 = document.getElementById('name1').value.trim();
+  errorMsg.style.display = 'none';
+
+  if (!n1) {
+    errorMsg.textContent = '⚠ Please enter your name!';
+    errorMsg.style.display = 'block';
+    return;
+  }
+
+  const pct = calcLove(n1, '');
+  const { emoji, msg } = getMessage(pct);
+
+  resultArea.style.display = 'block';
+  resultArea.classList.add('fade-in');
+  document.getElementById('result-emoji').textContent = emoji;
+  document.getElementById('result-msg').textContent = msg;
+  document.getElementById('result-bar').style.width = '0%';
+
+  animateCount(document.getElementById('result-percent'), pct);
+  setTimeout(() => {
+    document.getElementById('result-bar').style.width = pct + '%';
+  }, 100);
+
+  spawnHearts();
+});
+
+retryBtn.addEventListener('click', () => {
+  resultArea.style.display = 'none';
+  document.getElementById('name1').value = '';
+  document.getElementById('name2').value = '';
+  document.getElementById('floating-hearts').innerHTML = '';
+});
+
+lucide.createIcons();
+spawnHearts();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e469c51b0587e32',t:'MTc3NDg2ODQyNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
